@@ -5,13 +5,20 @@ table.campos-cabecera {
 }
 table.campos-cabecera th {
   text-align: right;
-  padding: 2px 8px;
+  padding: 6px 16px;
   color: var(--md-default-fg-color--light);
   font-weight: 600;
   white-space: nowrap;
 }
 table.campos-cabecera td {
-  padding: 2px 8px;
+  padding: 6px 16px;
+}
+
+/* Tablas del mapa del código (sin clase): el nombre de la primera columna
+   no se parte en dos líneas; la columna se ajusta al nombre más largo. */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+  word-break: keep-all;
 }
 
 /* Tabla usada solo como maquetacion (p.ej. logo + titulo en dos columnas),

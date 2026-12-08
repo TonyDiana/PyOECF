@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP
+from bib.foto.oecf import KP
 
 
 #
@@ -77,6 +77,12 @@ class KS(std.EnumMutable):
     apartarse de TERCIOS_Z2 o de TERCIOS_Z3 (en el ISO más alto, por el
     tiempo más corto de la cámara): se mide como estimación. Más, no se
     mide (Tony, 2026-11-10)."""
+
+    MARGEN_ZV = 1
+    """Tercios que la Z-V de un ISO de la secuencia de ISO puede apartarse
+    de tercioEV 0 si no hay ninguna justo en él: los tiempos de la cámara
+    están redondeados y la Z-V de cada ISO puede quedar un tercio por
+    debajo (Sony ILCE-6400, serie de Sofía)."""
 
 
 #
@@ -190,8 +196,9 @@ def repartir_secuencia(tercioEVs: list[int | None], de_tapada: list[bool],
     es la primera toma oscura con tercioEV 0 o con la exposición de las
     tapadas (se acepta ese error: Tony, 2026-11-10), y el final, la
     última oscura tras él con lo mismo; entre los dos (o tras el inicial,
-    sin final), los bloques por ISO: su Z-V, la última con tercioEV 0, y
-    su Z2, la última con tercioEV negativo. Balances de cámara, con al
+    sin final), los bloques por ISO: su Z-V, la última con tercioEV 0 (o,
+    sin ella, a KS.MARGEN_ZV tercios o menos), y su Z2, la última con
+    tercioEV negativo que no sea la Z-V. Balances de cámara, con al
     menos KS.MIN_BALANCES tomas y antes del marcador inicial: con
     tapadas, las Z-V que van detrás de la última; sin ellas, las Z-V tras
     el segundo lado desde la primera con un balance distinto del de la
@@ -211,43 +218,18 @@ def repartir_secuencia(tercioEVs: list[int | None], de_tapada: list[bool],
     tomas: dict[int, int] = {i: tercioEVs[i] for i in leidas
                              if not de_tapada[i]}           # type: ignore
 
-    # --- Rachas: (signo: 0, 1 o -1, índices de sus tomas)
-    rachas: list[tuple[int, list[int]]] = []
-    for i, tercioEV in tomas.items():
-        signo = (tercioEV > 0) - (tercioEV < 0)
-        if rachas and (rachas[-1][0] == signo):
-            rachas[-1][1].append(i)
-        else:
-            rachas.append((signo, [i]))
-
-    # --- Los dos lados (posiciones en rachas): la última pareja de
-    #     lados de signo contrario, seguidos o con una racha de Z-V en
-    #     medio, los dos con al menos KS.MIN_LADO tomas
-    elegidas: list[int] = []
-    for n, (signo, tomas_racha) in enumerate(rachas):
-        if (not signo) or (len(tomas_racha) < KS.MIN_LADO):
-            continue
-        for m in (n + 1, n + 2):
-            if m >= len(rachas):
-                break
-            seguidas = (m == (n + 1)) or (rachas[n + 1][0] == 0)
-            if (seguidas and (rachas[m][0] == -signo)
-                    and (len(rachas[m][1]) >= KS.MIN_LADO)):
-                elegidas = [n, m]
-                break
-
-    # --- Sin pareja: el lado más largo y el más largo de signo contrario
-    #     (los últimos si empatan)
-    if not elegidas:
-        candidatas = [n for n, (s, _) in enumerate(rachas) if s]
-        if candidatas:
-            primera = _mas_larga(candidatas, rachas)
-            elegidas = [primera]
-            contrarias = [n for n in candidatas
-                          if rachas[n][0] == -rachas[primera][0]]
-            if contrarias:
-                elegidas.append(_mas_larga(contrarias, rachas))
-            elegidas.sort()
+    # --- Los lados se buscan solo antes de la secuencia de ISO: sus tomas
+    #     (todas por debajo de la Z-V si las Z-V de cada ISO caen en -1
+    #     tercio) parecerían un lado. Su inicio: la primera toma oscura
+    #     con tercioEV 0 que no sea de tapadas. Si así no se encuentran
+    #     lados, se buscan en todas las tomas
+    corte = next((i for i in leidas if oscuras[i] and (not de_tapada[i])
+                  and (tercioEVs[i] == 0)), None)
+    antes = {i: tercioEV for i, tercioEV in tomas.items()
+             if (corte is None) or (i < corte)}
+    rachas, elegidas = _elegir_lados(antes)
+    if (not elegidas) and (len(antes) < len(tomas)):
+        rachas, elegidas = _elegir_lados(tomas)
 
     # --- Lados, recortando lo que pasa de ±KS.TERCIOS_LADO
     lados: list[list[int]] = []
@@ -287,7 +269,9 @@ def repartir_secuencia(tercioEVs: list[int | None], de_tapada: list[bool],
     wb_serie = WBs[zv] if (zv is not None) else None
 
     # --- Z-V tras el segundo lado, en su orden (ninguna sin dos lados)
-    ultima_lado = lados[-1][-1] if (dos_lados and lados[-1]) else None
+    #     (la última toma de su racha, también las que pasan de
+    #     ±KS.TERCIOS_LADO: no impiden reconocer lo que va detrás)
+    ultima_lado = rachas[elegidas[-1]][1][-1] if dos_lados else None
     tras = ([i for i, tercioEV in tomas.items()
              if (i > ultima_lado) and (tercioEV == 0)]
             if (ultima_lado is not None) else [])
@@ -349,11 +333,21 @@ def repartir_secuencia(tercioEVs: list[int | None], de_tapada: list[bool],
                 por_iso.setdefault(iso, []).append(i)
         for iso in sorted(por_iso):
             grupo = por_iso[iso]
+            #     La Z-V: la última con tercioEV 0 o, si no hay, la última
+            #     a KS.MARGEN_ZV tercios o menos (los tiempos de la cámara
+            #     están redondeados: la Sony cae en -1). La Z2, la última
+            #     con tercioEV negativo que no sea la Z-V
+            zv_iso = next((i for i in reversed(grupo)
+                           if tercioEVs[i] == 0), None)
+            if zv_iso is None:
+                zv_iso = next((i for i in reversed(grupo)
+                               if abs(tercioEVs[i])             # type: ignore
+                               <= KS.MARGEN_ZV), None)
             bloques[iso] = BloqueISO(
-                z2=next((i for i in reversed(grupo) if tercioEVs[i] < 0),
-                        None),                                  # type: ignore
-                zv=next((i for i in reversed(grupo) if tercioEVs[i] == 0),
-                        None))
+                z2=next((i for i in reversed(grupo)
+                         if (tercioEVs[i] < 0)                  # type: ignore
+                         and (i != zv_iso)), None),
+                zv=zv_iso)
     limite = marcadores[0] if marcadores else len(tercioEVs)
 
     # --- Balances de cámara, antes del marcador inicial: con tapadas, las
@@ -387,6 +381,51 @@ def repartir_secuencia(tercioEVs: list[int | None], de_tapada: list[bool],
         saltos=saltos,
         zv=zv,
         paso=paso)
+
+
+#
+# --- Las rachas de las tomas ({índice: tercioEV}) y, de ellas, los dos
+#     lados (posiciones en las rachas; [] si no hay ninguno). Rachas:
+#     (signo: 0, 1 o -1, índices de sus tomas)
+def _elegir_lados(tomas: dict[int, int]
+                  ) -> tuple[list[tuple[int, list[int]]], list[int]]:
+    rachas: list[tuple[int, list[int]]] = []
+    for i, tercioEV in tomas.items():
+        signo = (tercioEV > 0) - (tercioEV < 0)
+        if rachas and (rachas[-1][0] == signo):
+            rachas[-1][1].append(i)
+        else:
+            rachas.append((signo, [i]))
+
+    # --- Los dos lados: la última pareja de lados de signo contrario,
+    #     seguidos o con una racha de Z-V en medio, los dos con al menos
+    #     KS.MIN_LADO tomas
+    elegidas: list[int] = []
+    for n, (signo, tomas_racha) in enumerate(rachas):
+        if (not signo) or (len(tomas_racha) < KS.MIN_LADO):
+            continue
+        for m in (n + 1, n + 2):
+            if m >= len(rachas):
+                break
+            seguidas = (m == (n + 1)) or (rachas[n + 1][0] == 0)
+            if (seguidas and (rachas[m][0] == -signo)
+                    and (len(rachas[m][1]) >= KS.MIN_LADO)):
+                elegidas = [n, m]
+                break
+
+    # --- Sin pareja: el lado más largo y el más largo de signo contrario
+    #     (los últimos si empatan)
+    if not elegidas:
+        candidatas = [n for n, (s, _) in enumerate(rachas) if s]
+        if candidatas:
+            primera = _mas_larga(candidatas, rachas)
+            elegidas = [primera]
+            contrarias = [n for n in candidatas
+                          if rachas[n][0] == -rachas[primera][0]]
+            if contrarias:
+                elegidas.append(_mas_larga(contrarias, rachas))
+            elegidas.sort()
+    return rachas, elegidas
 
 
 #

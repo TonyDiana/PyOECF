@@ -34,7 +34,7 @@ from xlsxwriter.worksheet import Worksheet
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP, KRES, texto_iso, zona_tercio
+from bib.foto.oecf import KP, KRES, texto_iso, zona_tercio
 from kernel import COM as KCOM, K
 from oecfCalc import (escala_mpx, Exp, FilaISO, KNE, KS, KTE, KTR, OECF,
                       RangoNeutro, rangos_a_dict, rangos_neutros, Review,

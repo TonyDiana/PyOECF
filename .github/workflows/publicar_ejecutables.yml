@@ -1,6 +1,6 @@
 # =============================================================================
 # Genera los ejecutables de PyOECF (Windows, macOS y Linux) con
-# deploy/pyinstaller/PyOECF.spec
+# .github/pyinstaller/PyOECF.spec
 #
 # - Automático, al subir Remoto.sh la rama de despliegue: crea una release
 #   con el nombre de VERSION y le adjunta los ejecutables. Si esa versión ya
@@ -147,7 +147,7 @@ jobs:
 
       - name: Generar el ejecutable
         shell: bash
-        run: pyinstaller --noconfirm deploy/pyinstaller/PyOECF.spec
+        run: pyinstaller --noconfirm .github/pyinstaller/PyOECF.spec
 
       - name: Empaquetar
         shell: bash

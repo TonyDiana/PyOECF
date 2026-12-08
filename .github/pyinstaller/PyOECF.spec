@@ -4,7 +4,7 @@
 # empaquetado. La usan igual la prueba local y el workflow
 # .github/workflows/publicar_ejecutables.yml:
 #
-#   pyinstaller deploy/pyinstaller/PyOECF.spec
+#   pyinstaller .github/pyinstaller/PyOECF.spec
 #
 # Windows y Linux → un único archivo ejecutable (portable).
 # macOS           → una aplicación PyOECF.app (PyInstaller desaconseja un
@@ -24,7 +24,7 @@ from PyInstaller.utils.hooks import collect_data_files
 # --- Constantes de la aplicación: el .spec las LEE, no las repite.
 #     src/ al path para poder importar kernel (como hace src/main.py)
 CARPETA_SPEC = Path(SPECPATH)       # --- Carpeta de este archivo
-RAIZ = CARPETA_SPEC.parent.parent   # --- Raíz: deploy/pyinstaller/ → raíz
+RAIZ = CARPETA_SPEC.parent.parent   # --- Raíz: .github/pyinstaller/ → raíz
 SRC = RAIZ / "src"                  # --- Código fuente
 sys.path.insert(0, str(SRC))
 from kernel import K                # noqa: E402

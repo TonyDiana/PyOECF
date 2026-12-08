@@ -15,3 +15,6 @@ screeninfo~=0.8.1
 pyobjc-framework-Cocoa; sys_platform == "darwin"
 Send2Trash~=1.8
 
+# --- foto/oecf (src/bib/foto/oecf)
+# (sin dependencias)
+

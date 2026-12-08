@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KRES
+from bib.foto.oecf import KRES
 from .review import BalanceMedido
 
 

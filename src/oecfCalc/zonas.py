@@ -3,7 +3,7 @@
     :Propósito: Posición de cada toma de la serie respecto a la Z-V
                 (tercioEV: tercios de paso enteros). La zona (número y
                 nombre): KP, zona_tercio y texto_zona viven en
-                bib/oecfMediadores/common.py (los usa también FE)
+                bib/foto/oecf/src/common.py (los usa también FE)
     :Autor:     Tony Diana
     :Versión:   26.10.24
 """
@@ -16,7 +16,7 @@ __all__ = ["calcular_tercio_exacto", "exp_relativa"]
 import math
 
 # --- Bibliotecas internas
-from bib.oecfMediadores import KP
+from bib.foto.oecf import KP
 
 
 #

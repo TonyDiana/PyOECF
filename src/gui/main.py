@@ -61,7 +61,7 @@ import screeninfo
 from send2trash import send2trash
 
 # --- Bibliotecas internas
-from bib import oecfMediadores
+from bib import oecf as bib_oecf
 from exportar import (archivos_serie, DatosSerie, es_mas_nuevo,
                       es_preparada, Excel,
                       grabar_factor_lamina, grabar_json, grabar_resultados,
@@ -505,11 +505,11 @@ class Ventana(ctk.CTk):
         SEP_ARCHIVOS = ", "
         # --- Incidencias de las teselas que dice la ventana de estado de la
         #     caja Lámina al analizar: las rechazadas y sus avisos
-        INCIDENCIAS_TESELAS = (oecfMediadores.KI.RECHAZADAS,
-                               oecfMediadores.KI.TARJETA_SUCIA,
-                               oecfMediadores.KI.LUZ_DESIGUAL,
-                               oecfMediadores.KI.REVISAR_SERIE,
-                               oecfMediadores.KI.REPETIR_SERIE)
+        INCIDENCIAS_TESELAS = (bib_oecf.KI.RECHAZADAS,
+                               bib_oecf.KI.TARJETA_SUCIA,
+                               bib_oecf.KI.LUZ_DESIGUAL,
+                               bib_oecf.KI.REVISAR_SERIE,
+                               bib_oecf.KI.REPETIR_SERIE)
 
         TXT_FINALIZADO = {K.ES: "Finalizado.", K.EN: "Finished.",
                           K.CA: "Finalitzat."}
@@ -1234,8 +1234,8 @@ class Ventana(ctk.CTk):
         if guardada is None:
             return True
         try:
-            return (oecfMediadores.partes_version(guardada)
-                    < oecfMediadores.partes_version(
+            return (bib_oecf.partes_version(guardada)
+                    < bib_oecf.partes_version(
                         oecfCalc.KAN.VERSION_ANALISIS))
         except ValueError:
             return True
@@ -1382,8 +1382,8 @@ class Ventana(ctk.CTk):
         en_rejilla = [t for t, va in zip(serie.tercioEVs, serie.enRejilla)
                       if va and (t is not None)]
 
-        desde = oecfMediadores.texto_zona(min(en_rejilla))
-        hasta = oecfMediadores.texto_zona(max(en_rejilla))
+        desde = bib_oecf.texto_zona(min(en_rejilla))
+        hasta = bib_oecf.texto_zona(max(en_rejilla))
         total = len(serie.raws)
         self.Poner(val_serie, partial(self._texto_resumen, total, desde,
                                       hasta, total - len(reads)))
@@ -1713,7 +1713,7 @@ class Ventana(ctk.CTk):
         #     cambió): al botón y, esa, también a la ventana de estado
         self.ContarIncidencias()
         luz = next((inc for inc in oecfCalc.calcular_incidencias(oecf)
-                    if inc.codigo == oecfMediadores.KI.LUZ_CAMBIO), None)
+                    if inc.codigo == bib_oecf.KI.LUZ_CAMBIO), None)
         if luz is not None:
             self.Mensaje(partial(Rejilla.texto_incidencia, luz, oecf))
 
@@ -1869,11 +1869,11 @@ class Ventana(ctk.CTk):
         zona_zv = constantes[KXL.C_ZONA_ZV]
         por_zona = constantes[KXL.C_TERCIO_POR_ZONA]
         resultados = leer_resultados(carpeta) or {}
-        texturas = resultados.get(oecfMediadores.KRES.J_TEXTURAS) or {}
+        texturas = resultados.get(bib_oecf.KRES.J_TEXTURAS) or {}
         recomendada = texturas.get(KXL.T_RECOMENDADA) or {}
         sombras, luces, zonas = (
             recomendada.get(clave)
-            for clave in oecfMediadores.KRES.TEXTURAS_JSON)
+            for clave in bib_oecf.KRES.TEXTURAS_JSON)
         if (sombras is None) or (luces is None) or (zonas is None):
             latitud = K.tr(kv.TXT_CARTELA_SIN_LATITUD)
         else:

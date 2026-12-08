@@ -23,7 +23,7 @@ import tifffile
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KFR
+from bib.foto.oecf import KFR
 from kernel import COM as KCOM
 from leer import KICC, bits_tiff, espacio_tiff, lineal
 from .review import Review
@@ -55,7 +55,7 @@ class KRV(std.EnumMutable):
     POCOS_BITS = "POCOS_BITS"
 
     # --- Bits mínimos de las exportaciones (en
-    #     bib/oecfMediadores/common.py: los usa también FE)
+    #     bib/foto/oecf/src/common.py: los usa también FE)
     BITS_DEFINITIVOS = KFR.BITS_DEFINITIVOS
 
     # --- Contraste de la trama del paño (ver contraste_tela): se mide en

@@ -30,7 +30,7 @@ import rawpy
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KFR, KP
+from bib.foto.oecf import KFR, KP
 from kernel import COM as KCOM
 
 
@@ -147,7 +147,7 @@ class KTE(std.EnumMutable):
     """El total de rechazadas: repetir la serie desde esta fracción."""
 
     # --- Mitad de la toma donde se agrupan las rechazadas por nivel (en
-    #     bib/oecfMediadores/common.py: las usa también FE)
+    #     bib/foto/oecf/src/common.py: las usa también FE)
     LADO_IZQUIERDA = KFR.LADO_IZQUIERDA
     LADO_DERECHA = KFR.LADO_DERECHA
     LADO_ARRIBA = KFR.LADO_ARRIBA

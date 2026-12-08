@@ -27,7 +27,7 @@ import rawpy
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP, texto_iso, texto_zona, zona_tercio
+from bib.foto.oecf import KP, texto_iso, texto_zona, zona_tercio
 from kernel import COM as KCOM
 from leer import Cam, KM, leer_balance, leer_cam, leer_kelvin
 from .pixeles import contar_pixeles

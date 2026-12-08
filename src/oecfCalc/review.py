@@ -23,7 +23,7 @@ import numpy as np
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP
+from bib.foto.oecf import KP
 from kernel import COM as KCOM
 from .pixeles import Pixeles
 from .secuencia import KS, tercios_sombra, z2_medible
@@ -73,7 +73,7 @@ class KAN(std.EnumMutable):
     #     SOLO SI CAMBIA CÓMO SE MIDEN LOS RAW (criterio de textura,
     #     umbrales, teselas…): un análisis guardado con una anterior se
     #     vuelve a medir. Un cambio de textos o de claves no la toca (ver
-    #     oecfMediadores.KES, las tres versiones). Tony, 2026-11-13.
+    #     oecf.KES, las tres versiones). Tony, 2026-11-13.
     #     1.1: el límite de sombras de la latitud de texturas sale del
     #     contraste de la trama del paño en las exportaciones del
     #     revelador, no de la textura/ruido de los RAW (2026-11-13)

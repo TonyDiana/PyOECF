@@ -32,8 +32,8 @@ from pathlib import Path
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import (KES, KMED, estado_version, texto_zona,
-                                version_formato)
+from bib.foto.oecf import (KES, KMED, estado_version, texto_zona,
+                           version_formato)
 from leer import Cam
 from oecfCalc import (BalanceMedido, calcular_incidencias, Exp,
                       incidencia_a_dict, KAN, KS, MedidaTiff, OECF, Review,

@@ -720,13 +720,15 @@ TEXTOS_INCIDENCIA_ES: dict[str, str | tuple[str, str]] = {
 #     quien los use). ILEGIBLE: JSON mal formado, que no se puede abrir o
 #     sin una versión numérica; NO_EXISTE: no hay archivo; VERSION_ANTIGUA:
 #     su MAYOR es menor que el de quien lo lee; VERSION_NUEVA: su MAYOR es
-#     mayor
+#     mayor; SIN_CURVA (solo el mediador de Tonal): JSON válido sin ningún
+#     tercio con revelador medido
 class KMED(std.EnumMutable):
     """ Constantes de los estados de un mediador. """
 
     ILEGIBLE = "ilegible"
     NO_EXISTE = "noExiste"
     OK = "ok"
+    SIN_CURVA = "sinCurva"
     VERSION_ANTIGUA = "versionAntigua"
     VERSION_NUEVA = "versionNueva"
 

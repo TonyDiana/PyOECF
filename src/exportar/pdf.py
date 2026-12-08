@@ -43,7 +43,7 @@ from matplotlib.transforms import Bbox
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP
+from bib.foto.oecf import KP
 from oecfCalc import BalanceMedido, KNE, OECF, rangos_neutros, Ventana
 from .excel import KXL, Excel, PuntoCurva
 

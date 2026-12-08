@@ -30,7 +30,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 # --- Bibliotecas internas
 from bib import std
-from bib.oecfMediadores import KP
+from bib.foto.oecf import KP
 from kernel import COM as KCOM
 from oecfCalc import Ventana, porcentaje, recorte
 

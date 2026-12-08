@@ -35,7 +35,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 # --- Bibliotecas internas
-from bib import oecfMediadores
+from bib import oecf as bib_oecf
 from kernel import K
 import oecfCalc
 from bib import std
@@ -53,8 +53,8 @@ class Rejilla(tk.Canvas):
         # --- Geometría: tercios a cada lado de la ZV (los del protocolo,
         #     en oecfCalc), zonas y tercios
         TERCIOS_LADO = oecfCalc.KS.TERCIOS_LADO
-        ZONAS = (2 * oecfMediadores.KP.ZONA_REF) + 1
-        TERCIOS = oecfMediadores.KP.TERCIOS
+        ZONAS = (2 * bib_oecf.KP.ZONA_REF) + 1
+        TERCIOS = bib_oecf.KP.TERCIOS
 
         # --- Cabeceras de columna y de fila
         CABECERAS = ("0", "1", "2", "3", "4", "V", "6", "7", "8", "9", "X")
@@ -96,12 +96,12 @@ class Rejilla(tk.Canvas):
         TEXTO_AVISO = ("#8a5300", "#f0c070")
 
         # --- Textos de incidencia: el español sale de
-        #     oecfMediadores (común con
-        #     FE: ``TEXTOS_INCIDENCIA_ES``, en bib/oecfMediadores/common.py,
+        #     bib_oecf (común con
+        #     FE: ``TEXTOS_INCIDENCIA_ES``, en bib/foto/oecf/src/common.py,
         #     fuente única; para traducir, mira allí el español de cada
         #     código). Aquí solo van EN y CA
-        _KI = oecfMediadores.KI
-        _ES = oecfMediadores.TEXTOS_INCIDENCIA_ES
+        _KI = bib_oecf.KI
+        _ES = bib_oecf.TEXTOS_INCIDENCIA_ES
 
         # --- Textos {idioma: texto}
         TXT_FALTA = {K.ES: "falta", K.EN: "missing",
@@ -367,9 +367,9 @@ class Rejilla(tk.Canvas):
 
         # --- Dónde se agrupa la luz desigual (oecfCalc.KTE.LADO_*): la
         #     frase que la introduce, cada lado y cómo se unen (el español,
-        #     de oecfMediadores: común con FE)
-        _LADO_ES = oecfMediadores.TEXTOS_LADO
-        TXT_DONDE = {K.ES: oecfMediadores.TXT_DONDE,
+        #     de bib_oecf: común con FE)
+        _LADO_ES = bib_oecf.TEXTOS_LADO
+        TXT_DONDE = {K.ES: bib_oecf.TXT_DONDE,
                      K.EN: ", above all {donde}",
                      K.CA: ", sobretot {donde}"}
         TXT_DONDE_LADO = {
@@ -385,7 +385,7 @@ class Rejilla(tk.Canvas):
             oecfCalc.KTE.LADO_ABAJO: {
                 K.ES: _LADO_ES[oecfCalc.KTE.LADO_ABAJO],
                 K.EN: "at the bottom", K.CA: "baix"}}
-        TXT_Y = {K.ES: oecfMediadores.TXT_Y, K.EN: " and ", K.CA: " i "}
+        TXT_Y = {K.ES: bib_oecf.TXT_Y, K.EN: " and ", K.CA: " i "}
 
         # --- La luz cambió: Z-V de control que se apartan de la ZV (con
         #     lo que se aparta cada una, en zonas)
@@ -417,7 +417,7 @@ class Rejilla(tk.Canvas):
                   "l'antiparpelleig i repetiu la sèrie."}
 
         # --- Separador decimal de cada idioma (los formatos de los números,
-        #     en oecfMediadores.marcadores_incidencia)
+        #     en bib_oecf.marcadores_incidencia)
         SEP_DECIMAL = {K.ES: ",", K.EN: ".", K.CA: ","}
 
         TXT_SIN_BALANCE = {
@@ -431,7 +431,7 @@ class Rejilla(tk.Canvas):
             K.CA: "Les dues primeres Z-V tenen el mateix balanç de blancs: "
                   "no es va fer el personalitzat."}
 
-        # --- Texto de cada incidencia (códigos de oecfMediadores.KI)
+        # --- Texto de cada incidencia (códigos de bib_oecf.KI)
         TEXTOS_INCIDENCIA = {
             _KI.ISO_DISTINTO: TXT_ISO_DISTINTO,
             _KI.MISMO_BALANCE: TXT_MISMO_BALANCE,
@@ -489,9 +489,9 @@ class Rejilla(tk.Canvas):
     def ident(cls, archivo: Path, archivos: list[Path]) -> str:
         """
         Identificador corto: número final del nombre o, si no tiene, el orden
-        en la serie (contando desde 1). La regla, en oecfMediadores.ident_toma
+        en la serie (contando desde 1). La regla, en bib_oecf.ident_toma
         """
-        return oecfMediadores.ident_toma(archivo.name,
+        return bib_oecf.ident_toma(archivo.name,
                                          [a.name for a in archivos])
 
     #
@@ -560,19 +560,19 @@ class Rejilla(tk.Canvas):
                          OECF: oecfCalc.OECF) -> str:
         """
         Texto de una incidencia en el idioma activo. Los marcadores los
-        rellena oecfMediadores.marcadores_incidencia (la misma que
+        rellena bib_oecf.marcadores_incidencia (la misma que
         usa FE); aquí solo se le dan los textos del idioma activo
         """
         kr = cls.KR
         raws = OECF.raws
         texto = kr.TEXTOS_INCIDENCIA[inc.codigo]
-        datos = oecfMediadores.marcadores_incidencia(
+        datos = bib_oecf.marcadores_incidencia(
             oecfCalc.incidencia_a_dict(inc, raws), [raw.name for raw in raws],
             OECF.isoSerie, sep_decimal=K.tr(kr.SEP_DECIMAL),
             textos_lado={lado: K.tr(textos)
                          for lado, textos in kr.TXT_DONDE_LADO.items()},
             txt_donde=K.tr(kr.TXT_DONDE), txt_y=K.tr(kr.TXT_Y))
-        n = int(datos[oecfMediadores.KMA.N])
+        n = int(datos[bib_oecf.KMA.N])
         plantilla = (K.tr_n(texto, n)
                      if isinstance(texto[K.idioma], tuple) else K.tr(texto))
         return plantilla.format(**datos)
@@ -589,7 +589,7 @@ class Rejilla(tk.Canvas):
         """
         raws = OECF.raws
         self.celdas = {
-            oecfMediadores.zona_tercio(t): [self.ident(raws[i], raws)
+            bib_oecf.zona_tercio(t): [self.ident(raws[i], raws)
                                             for i in idxs]
             for t, idxs in OECF.celdas.items()}
         self.dibujar()

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 # --- Bibliotecas internas
-from bib.oecfMediadores import KFR, KI, KP
+from bib.foto.oecf import KFR, KI, KP
 from kernel import COM as KCOM
 from .oecf import OECF
 from .secuencia import KS, tercios_sombra, z2_medible
