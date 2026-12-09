@@ -84,8 +84,8 @@ class OECF(object):
                  "__celdas", "__copias", "__desviadas", "__devs",
                  "__errorCopia",
                  "__enRejilla", "__esCarpeta", "__fuera",
-                 "__isoDistintos", "__isoSerie", "__medioPaso", "__tela",
-                 "__partes",
+                 "__huecoMin", "__isoDistintos", "__isoSerie", "__medioPaso", "__tela",
+                 "__telaPropuesta", "__partes",
                  "__path", "__puedeLeer", "__raws", "__secuencia",
                  "__select",
                  "__tapadas", "__tapadasConLuz", "__tapadasOtroISO",
@@ -266,6 +266,8 @@ class OECF(object):
         # --- Teselas de la Z-V: las calcula Seleccionar (None hasta
         #     entonces). Paño: su ventana o por qué no se encontró (KTE)
         self.__tela: Ventana | str | None = None
+        self.__telaPropuesta: Ventana | None = None
+        self.__huecoMin: float = KTE.HUECO_MIN
         self.__select: Select | None = None
 
         # --- Lo medido en los RAW: lo calcula Medir (None hasta entonces)
@@ -539,6 +541,24 @@ class OECF(object):
 
     #
     @property
+    def telaPropuesta(self) -> Ventana | None:
+        """
+        Saber la ventana del paño que se aceptaría con KTE.HUECO_MIN_BAJO
+        cuando tela es KTE.POCO_CONTRASTE (None si no).
+        """
+        return self.__telaPropuesta
+
+    #
+    @property
+    def huecoMin(self) -> float:
+        """
+        Saber el hueco mínimo con el que se buscó el paño en la última
+        Seleccionar (KTE.HUECO_MIN si no se ha hecho).
+        """
+        return self.__huecoMin
+
+    #
+    @property
     def select(self) -> Select | None:
         """
         Saber las teselas de tarjeta de la Z-V: buenas y rechazadas, con
@@ -792,19 +812,30 @@ class OECF(object):
             yield len(self.tomas)
 
     #
-    def Seleccionar(self) -> None:
+    def Seleccionar(self, hueco_min: float = KTE.HUECO_MIN) -> None:
         """
-        Mide las teselas de la Z-V: busca el paño y elige las teselas
-        buenas de la tarjeta (ver tela y select), en su copia. Sin Z-V
-        copiada, sin paño ni tarjeta.
+        Mide las teselas de la Z-V: busca el paño (con un hueco mínimo
+        entre grupos de hueco_min) y elige las teselas buenas de la
+        tarjeta (ver tela y select), en su copia. Sin Z-V copiada, sin
+        paño ni tarjeta. Si con el hueco habitual no hay paño pero con
+        KTE.HUECO_MIN_BAJO sí, tela es KTE.POCO_CONTRASTE y telaPropuesta,
+        el área que se aceptaría: quien llama decide y, si se acepta,
+        repite Seleccionar con KTE.HUECO_MIN_BAJO.
         """
+        self.__telaPropuesta = None
+        self.__huecoMin = hueco_min
         zv = self.zonasCopia.get(0)
         if zv is None:
             self.__tela = KTE.SIN_TELA
             self.__select = None
             return
         teselas = medir_teselas(zv)
-        self.__tela = buscar_tela(teselas)
+        self.__tela = buscar_tela(teselas, hueco_min)
+        if (self.__tela == KTE.SIN_TELA) and (hueco_min > KTE.HUECO_MIN_BAJO):
+            propuesta = buscar_tela(teselas, KTE.HUECO_MIN_BAJO)
+            if isinstance(propuesta, Ventana):
+                self.__tela = KTE.POCO_CONTRASTE
+                self.__telaPropuesta = propuesta
         self.__select = seleccionar(
             teselas, self.__tela if isinstance(self.__tela, Ventana)
             else None)
@@ -979,6 +1010,7 @@ class OECF(object):
             ancho=ancho,
             motivos=select.motivo,
             tela=tela_zv,
+            tela_hueco_min=self.huecoMin,
             negro=oscuro.negro,
             origen_negro=oscuro.origen_negro,
             ruido=oscuro.ruido,

@@ -12,7 +12,8 @@
 # cSpell:ignore teselas
 
 __all__ = ["KTE", "Teselas", "Ventana", "Select", "medir_teselas",
-           "buscar_tela", "seleccionar", "porcentaje", "Oscuridad",
+           "buscar_tela", "vista_previa", "seleccionar", "porcentaje",
+           "Oscuridad",
            "oscuridad", "Tela",
            "Medida", "medir_toma", "exceso_negro", "restar_exceso",
            "ruido_temporal", "part_recortada", "matriz_color",
@@ -83,6 +84,16 @@ class KTE(std.EnumMutable):
     bajado de 2,0; una serie con otro fondo daba 1,75 en la Z-V y una
     sin paño, 1,2)."""
 
+    HUECO_MIN_BAJO = 1.25
+    """Hueco mínimo que se aceptaría con la confirmación del usuario (ver
+    POCO_CONTRASTE). Simulado con 22 series: sin paño da 1,01-1,06; la
+    Sony ZV-E10 de Luis, con paño, 1,32 (2026-12-09)."""
+
+    BLOQUE_MIN = 1000
+    """Teselas mínimas del bloque de paño: con paño real, desde 1412; la
+    tarjeta sola con hueco de 1,25 daba bloques de 168 (simulación,
+    2026-12-09)."""
+
     RELLENO_MIN = 0.8
     """Relleno: fracción de su rectángulo que ocupan sus teselas."""
 
@@ -109,6 +120,19 @@ class KTE(std.EnumMutable):
 
     TELA_MIN = "TELA_MIN"
     """Por qué no se encontró el paño: paño demasiado pequeño."""
+
+    POCO_CONTRASTE = "POCO_CONTRASTE"
+    """Por qué no se encontró el paño: con HUECO_MIN no, pero con
+    HUECO_MIN_BAJO sí. Lo decide el usuario viendo el área propuesta."""
+
+    ANCHO_VISTA = 600
+    """Ancho aproximado, en píxeles, de la vista previa de la Z-V."""
+
+    GROSOR_RAYA = 3
+    """Grosor, en píxeles, de la raya que marca el paño en la vista previa."""
+
+    COLOR_RAYA = (255, 0, 0)
+    """Color (RGB) de la raya que marca el paño en la vista previa."""
 
     # --- Teselas buenas de la tarjeta (en la Z-V; valen para toda la
     #     serie).
@@ -706,11 +730,12 @@ def _teselas(raw: _Raw, negros: tuple[float, ...] | None,
 
 
 #
-def buscar_tela(teselas: Teselas) -> Ventana | str:
+def buscar_tela(teselas: Teselas,
+                hueco_min: float = KTE.HUECO_MIN) -> Ventana | str:
     """
     Ventana del paño en píxeles o, si no se encuentra, por qué (KTE): los
-    dos grupos de teselas no se separan, el paño no es un solo bloque o
-    no cabe el cuadro de la lámina.
+    dos grupos de teselas no se separan (hueco menor que hueco_min), el
+    paño no es un solo bloque o no cabe el cuadro de la lámina.
     """
     claras = (teselas.nivel_verde
               > (KTE.NIVEL_MIN * np.median(teselas.nivel_verde)))
@@ -728,12 +753,13 @@ def buscar_tela(teselas: Teselas) -> Ventana | str:
     hueco = 2 ** (np.percentile(logaritmo[tela], KTE.PERCENTIL_HUECO)
                   - np.percentile(logaritmo[tarjeta],
                                   KCOM.CIEN - KTE.PERCENTIL_HUECO))
-    if hueco < KTE.HUECO_MIN:
+    if hueco < hueco_min:
         return KTE.SIN_TELA
 
-    # --- El bloque de paño más grande debe llenar su rectángulo
+    # --- El bloque de paño más grande debe ser grande y llenar su
+    #     rectángulo
     bloque = _bloque_mayor(_apertura(tela, KTE.APERTURA))
-    if not bloque.any():
+    if bloque.sum() < KTE.BLOQUE_MIN:
         return KTE.SIN_TELA
     filas, columnas = np.nonzero(bloque)
     f0, f1 = filas.min(), filas.max() + 1
@@ -753,6 +779,41 @@ def buscar_tela(teselas: Teselas) -> Ventana | str:
     if not factores(ventana):
         return KTE.TELA_MIN
     return ventana
+
+
+#
+def vista_previa(archivo: Path, tela: Ventana) -> np.ndarray | None:
+    """
+    Imagen RGB de 8 bits (alto, ancho, 3) de un RAW, revelada de forma
+    sencilla (balance de la cámara y media resolución), reducida a unos
+    KTE.ANCHO_VISTA píxeles de ancho y con el paño (ventana en píxeles del
+    sensor) marcado con una raya. None si no se puede leer.
+    """
+    try:
+        with rawpy.imread(str(archivo)) as raw:
+            alto_sensor, ancho_sensor = raw.raw_image_visible.shape[:2]
+            imagen = raw.postprocess(half_size=True, use_camera_wb=True,
+                                     output_bps=8)
+    except rawpy.LibRawError:
+        return None
+
+    # --- Reducir tomando uno de cada paso píxeles, y pasar la ventana a
+    #     esa escala
+    paso = max(1, round(imagen.shape[1] / KTE.ANCHO_VISTA))
+    imagen = np.ascontiguousarray(imagen[::paso, ::paso])
+    alto, ancho = imagen.shape[:2]
+    escala_x, escala_y = ancho / ancho_sensor, alto / alto_sensor
+    x0, x1 = int(tela.x * escala_x), int((tela.x + tela.ancho) * escala_x)
+    y0, y1 = int(tela.y * escala_y), int((tela.y + tela.alto) * escala_y)
+
+    # --- La raya, por dentro de la ventana
+    g = KTE.GROSOR_RAYA
+    x1, y1 = min(x1, ancho), min(y1, alto)
+    imagen[y0:(y0 + g), x0:x1] = KTE.COLOR_RAYA
+    imagen[max(y0, y1 - g):y1, x0:x1] = KTE.COLOR_RAYA
+    imagen[y0:y1, x0:(x0 + g)] = KTE.COLOR_RAYA
+    imagen[y0:y1, max(x0, x1 - g):x1] = KTE.COLOR_RAYA
+    return imagen
 
 
 #

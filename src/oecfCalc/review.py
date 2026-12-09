@@ -54,13 +54,18 @@ class KAN(std.EnumMutable):
     #     revelador no se guardan aquí: cada dato, en un solo sitio (Tony,
     #     2026-10-21). Los repone quien lee (ver estudio.leer_review). La
     #     tela es siempre {x, y, ancho, alto} o null, y si es null,
-    #     telaMotivo dice por qué (KTE): un tipo por clave
+    #     telaMotivo dice por qué (KTE): un tipo por clave. telaHuecoMin es
+    #     el hueco mínimo entre paño y tarjeta con el que se buscó (KTE.
+    #     HUECO_MIN o, si el usuario confirmó un paño con poco contraste,
+    #     KTE.HUECO_MIN_BAJO); ausente antes de la 2.2, donde valía
+    #     KTE.HUECO_MIN
     J_LADO = "ladoTesela"
     J_ALTO = "altoSensor"
     J_ANCHO = "anchoSensor"
     J_MAPA = "mapaTeselas"
     J_TELA = "tela"
     J_TELA_MOTIVO = "telaMotivo"
+    J_TELA_HUECO_MIN = "telaHuecoMin"
 
     # --- Tamaño de la segunda lámina elegido en la caja Lámina (factor de
     #     KTE.FACTORES): lo graba Generar y lo lee Analizar revelado, que
@@ -294,7 +299,8 @@ class Review:
     demás Z-V, para la cabecera del libro, la cámara (su nombre), la
     fecha de la Z-V (ISO 8601) y su exposición (f, Tv en segundos, ISO),
     los balances de la cámara, el L* del revelador por zona (las 31, de
-    sus exportaciones; () hasta la segunda parte), el contraste de la
+    sus exportaciones; () hasta la segunda parte), el hueco mínimo con el
+    que se buscó el paño (tela_hueco_min), el contraste de la
     trama del paño por zona en esas exportaciones (las 31, en L*; NaN sin
     él; () hasta la segunda parte), la profundidad de bits
     de los RAW (None si no se leyó), la curva de transferencia del ruido
@@ -309,6 +315,7 @@ class Review:
     ancho: int
     motivos: np.ndarray
     tela: Ventana | str
+    tela_hueco_min: float = KTE.HUECO_MIN
     negro: tuple[float, ...]
     origen_negro: str
     ruido: tuple[float, ...] | None
@@ -534,6 +541,7 @@ def review_a_dict(review: Review) -> dict:
                      for fila in a.motivos],
         KAN.J_TELA: tela,
         KAN.J_TELA_MOTIVO: motivo,
+        KAN.J_TELA_HUECO_MIN: a.tela_hueco_min,
         KAN.J_NEGRO: _lista(a.negro), KAN.J_ORIGEN_NEGRO: a.origen_negro,
         KAN.J_RUIDO: _lista(a.ruido), KAN.J_ORIGEN_RUIDO: a.origen_ruido,
         KAN.J_RUIDO_BORDE: _lista(a.ruido_borde),
@@ -578,6 +586,7 @@ def review_de_dict(datos: dict) -> Review:
         tela=datos[KAN.J_TELA_MOTIVO] if (tela is None) else Ventana(
             x=tela[KAN.J_X], y=tela[KAN.J_Y], ancho=tela[KAN.J_ANCHO_VENTANA],
             alto=tela[KAN.J_ALTO_VENTANA]),
+        tela_hueco_min=datos.get(KAN.J_TELA_HUECO_MIN, KTE.HUECO_MIN),
         negro=_tupla_num(datos[KAN.J_NEGRO]),
         origen_negro=datos[KAN.J_ORIGEN_NEGRO],
         ruido=_tupla(datos[KAN.J_RUIDO]),

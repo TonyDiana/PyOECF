@@ -26,8 +26,8 @@ __all__ = ["ajustar_transferencia", "avisos_rechazadas",
            "Review", "review_a_dict", "review_de_dict", "ruido_temporal",
            "Secuencia", "seleccionar", "Select", "signal_para_snr",
            "snr_modelo", "Tela", "temperatura", "Teselas", "tercios_sombra",
-           "textura", "Toma", "Transferencia", "Ventana", "z2_medible",
-           "ZonaMedida"]
+           "textura", "Toma", "Transferencia", "Ventana", "vista_previa",
+           "z2_medible", "ZonaMedida"]
 
 from .carpeta import KCA, problema_carpeta
 from .incidencias import (Incidencia, avisos_rechazadas,
@@ -44,7 +44,8 @@ from .teselas import (KTE, Medida, Oscuridad, Select, Tela, Teselas,
                       Ventana, buscar_tela, exceso_negro, factores,
                       matriz_color, medir_teselas, medir_toma, oscuridad,
                       part_recortada, porcentaje, recorte, restar_exceso,
-                      ruido_temporal, seleccionar, temperatura)
+                      ruido_temporal, seleccionar, temperatura,
+                      vista_previa)
 from .transferencia import (KTR, Transferencia, ajustar_transferencia,
                             escala_mpx, signal_para_snr, snr_modelo)
 from .zonas import calcular_tercio_exacto, exp_relativa

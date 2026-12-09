@@ -402,7 +402,36 @@ class Ventana(ctk.CTk):
                 K.EN: "The fabric is too small for the print sheet: only "
                       "the Excel workbook will be generated.",
                 K.CA: "El drap és massa menut per a la làmina: només es "
-                      "generarà l'Excel."}}
+                      "generarà l'Excel."},
+            oecfCalc.KTE.POCO_CONTRASTE: {
+                K.ES: "No se encontró el paño con el contraste habitual: "
+                      "solo se generará el Excel.",
+                K.EN: "The fabric was not found with the usual contrast: "
+                      "only the Excel workbook will be generated.",
+                K.CA: "No s'ha trobat el drap amb el contrast habitual: "
+                      "només es generarà l'Excel."}}
+
+        # --- Paño con poco contraste: se enseña la Z-V con el área que se
+        #     aceptaría con un mínimo más bajo y el usuario decide
+        TXT_TITULO_POCO_CONTRASTE = {K.ES: "Paño con poco contraste",
+                                     K.EN: "Low-contrast fabric",
+                                     K.CA: "Drap amb poc contrast"}
+        TXT_POCO_CONTRASTE = {
+            K.ES: "No se encontró el paño con el contraste habitual. Con "
+                  "un mínimo más bajo se aceptaría el área marcada en "
+                  "rojo. ¿Es el paño? Si no lo es, solo se generará el "
+                  "Excel y conviene repetir la serie.",
+            K.EN: "The fabric was not found with the usual contrast. With "
+                  "a lower minimum, the area marked in red would be "
+                  "accepted. Is it the fabric? If it is not, only the "
+                  "Excel workbook will be generated and the series should "
+                  "be repeated.",
+            K.CA: "No s'ha trobat el drap amb el contrast habitual. Amb un "
+                  "mínim més baix s'acceptaria l'àrea marcada en roig. "
+                  "És el drap? Si no ho és, només es generarà l'Excel i "
+                  "convé repetir la sèrie."}
+        TXT_ES_EL_PANO = {K.ES: "Es el paño", K.EN: "It is the fabric",
+                          K.CA: "És el drap"}
         TXT_MEDIDA = {K.ES: "Tamaño", K.EN: "Size", K.CA: "Grandària"}
 
         # --- Ventana de estado: ancho inicial de sus líneas (píxeles;
@@ -1519,6 +1548,9 @@ class Ventana(ctk.CTk):
 
         # --- Teselas de la Z-V: paño y tarjeta. Hay incidencias nuevas
         OECF.Seleccionar()
+        if OECF.tela == oecfCalc.KTE.POCO_CONTRASTE:
+            if self._confirmar_tela(OECF):
+                OECF.Seleccionar(oecfCalc.KTE.HUECO_MIN_BAJO)
         self.ContarIncidencias()
         ventana, select = OECF.tela, OECF.select
         if (select is None) or (not select.hayTarjeta):
@@ -1577,6 +1609,25 @@ class Ventana(ctk.CTk):
         # --- Y la medida de la serie, el libro y el PDF, sin esperar a
         #     que se pulse nada: fase 1 seguida
         self._generar()
+
+    #
+    # --- Paño con poco contraste: enseña la Z-V con el área que se
+    #     aceptaría con un mínimo más bajo (si se puede leer) y pregunta si
+    #     es el paño. True si el usuario lo confirma
+    def _confirmar_tela(self, OECF: oecfCalc.OECF) -> bool:
+        kv = self.KV
+        zv, propuesta = OECF.zonasCopia.get(0), OECF.telaPropuesta
+        imagen = (None if ((zv is None) or (propuesta is None))
+                  else oecfCalc.vista_previa(zv, propuesta))
+        self.foto_tela = None
+        if imagen is not None:
+            alto, ancho = imagen.shape[:2]
+            self.foto_tela = tk.PhotoImage(
+                data=(kv.CABECERA_PPM.format(ancho=ancho, alto=alto).encode()
+                      + imagen.tobytes()), format=kv.FORMATO_PPM)
+        return self.Confirmar(kv.TXT_TITULO_POCO_CONTRASTE,
+                              [K.tr(kv.TXT_POCO_CONTRASTE)], kv.TXT_ES_EL_PANO,
+                              self.foto_tela)
 
     #
     # --- Generar: mide la serie (una toma cada vez, con el progreso en
@@ -2054,6 +2105,10 @@ class Ventana(ctk.CTk):
         # --- Respuesta de la confirmación (Confirmar)
         self.confirmado: bool = False
         self.dialogo_confirmar: ctk.CTkToplevel | None = None
+
+        # --- La foto de la Z-V con el paño propuesto (_confirmar_tela); se
+        #     guarda para que tk no la libere mientras se ve
+        self.foto_tela: tk.PhotoImage | None = None
 
         # --- Caja Serie (caja_serie): Abrir resultados, en el pie de la
         #     rejilla (None sin caja Serie). Con Generar a la vista, el que
@@ -2633,13 +2688,13 @@ class Ventana(ctk.CTk):
 
     #
     def Confirmar(self, titulo: dict, lineas: list[str],
-                  texto_si: dict) -> bool:
+                  texto_si: dict, foto: tk.PhotoImage | None = None) -> bool:
         """
         Pregunta con una ventana modal pequeña de CTk, centrada sobre la
-        principal:
-        el mensaje (sus líneas) y, a la derecha, Cancelar y el botón que acepta
-        (texto_si). Intro, Escape y cerrar la ventana cancelan. La respuesta,
-        también en self.confirmado.
+        principal: la foto (si se da), el mensaje (sus líneas) y, a la
+        derecha, Cancelar y el botón que acepta (texto_si). Intro, Escape y
+        cerrar la ventana cancelan. La respuesta, también en
+        self.confirmado.
         """
         kv = self.KV
 
@@ -2648,6 +2703,11 @@ class Ventana(ctk.CTk):
         dialogo.title(K.tr(titulo))
         dialogo.transient(self)
         dialogo.resizable(False, False)
+        if foto is not None:
+            fondo = self._apply_appearance_mode(
+                ctk.ThemeManager.theme["CTk"]["fg_color"])
+            tk.Label(dialogo, image=foto, bg=fondo, borderwidth=0).pack(
+                padx=2 * kv.MARGEN, pady=(2 * kv.MARGEN, 0))
         ctk.CTkLabel(dialogo, text=kv.SEP_LINEAS.join(lineas), justify="left",
                      wraplength=kv.ANCHO_CONFIRMAR).pack(
             padx=2 * kv.MARGEN, pady=(2 * kv.MARGEN, kv.MARGEN))

@@ -83,14 +83,18 @@ class KES(std.EnumMutable):
     #     le añadieron resultados.kelvinNeutros, resultados.analisisISO y
     #     tres constantes más en resultados.constantes: un 2.1 puede traerlas
     #     o no, y quien lee las trata como «sin dato» si faltan. Subir la
-    #     versión es decisión de Tony.
+    #     versión es decisión de Tony. 2.2, medida.telaHuecoMin (2026-12-09:
+    #     Tony decide subirla): el hueco mínimo con el que se buscó el
+    #     paño, 1,5 o 1,25 si el usuario lo confirmó con poco contraste;
+    #     un JSON 2.1 no la trae y vale 1,5. FE y Tonal leen un 2.2 sin
+    #     cambios (aceptan cualquier MENOR del mismo MAYOR).
     #     Los JSON 1.x guardaban la del formato en oecf.version
     #     (O_VERSION_ANTIGUA): ver version_formato
     O_VERSION_ANALISIS = "versionAnalisis"
     O_VERSION_ANTIGUA = "version"
     O_VERSION_APP = "versionApp"
     O_VERSION_FORMATO = "versionFormato"
-    VERSION_FORMATO = "2.1"
+    VERSION_FORMATO = "2.2"
 
     # --- info: de dónde sale el archivo; nada de aquí se usa para
     #     calcular. El programa que lo grabó, {nombre} (su versión, en
